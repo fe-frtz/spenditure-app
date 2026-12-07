@@ -135,6 +135,7 @@ h1 {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
 }
 
 .amount-group {
@@ -155,6 +156,9 @@ label {
 /* 16px font prevents Safari auto-zoom on focus */
 input, select {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 44px;
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
@@ -166,6 +170,17 @@ input, select {
 
 input:focus, select:focus {
   border-color: var(--accent);
+}
+
+.form-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.form-actions .btn-secondary {
+  min-height: 44px;
+  padding: 8px 14px;
 }
 
 .btn-primary {

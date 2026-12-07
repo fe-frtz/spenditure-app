@@ -222,6 +222,12 @@ form.addEventListener("submit", (event) => {
   amountInput.focus();
 });
 
+document.getElementById("reset-entry-btn").addEventListener("click", () => {
+  form.reset();
+  dateInput.value = toLocalISODate(new Date());
+  excelGroup.hidden = categoryInput.value !== "Others";
+});
+
 function addQuickExpense(item, category, payment, amount, outputAmount) {
   try {
     createExpense({ date: localISODate, item, category, payment, amount, outputAmount, excel: "None" });
