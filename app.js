@@ -21,7 +21,9 @@ const retryAllButton = document.getElementById("retry-all-btn");
 const monthlyTotalEl = document.getElementById("monthly-total");
 const monthLabelEl = document.getElementById("month-label");
 const versionLabelEl = document.getElementById("version-label");
+const dropboxCard = document.getElementById("dropbox-card");
 const dropboxStatus = document.getElementById("dropbox-status");
+const configDropboxButton = document.getElementById("dropbox-config-btn");
 const dropboxDialog = document.getElementById("dropbox-dialog");
 const dropboxAppKeyInput = document.getElementById("dropbox-app-key");
 const dropboxCodeInput = document.getElementById("dropbox-code");
@@ -67,14 +69,57 @@ function updateDateDisplay() {
   datePickerButton.setAttribute("aria-label", `Choose date, ${displayText}`);
 }
 
+function applyUrlPrefill() {
+  const parameters = new URLSearchParams(window.location.search);
+  for (const [input, name] of [[amountInput, "amount"], [itemInput, "item"]]) {
+    if (parameters.has(name)) input.value = parameters.get(name);
+  }
+
+  const date = parameters.get("date");
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const currentDate = dateInput.value;
+    dateInput.value = date;
+    if (dateInput.value === date) updateDateDisplay();
+    else dateInput.value = currentDate;
+  }
+
+  for (const [select, name] of [[categoryInput, "category"], [paymentInput, "payment"]]) {
+    const value = parameters.get(name);
+    const option = value === null
+      ? null
+      : [...select.options].find((item) => item.value.toLowerCase() === value.toLowerCase());
+    if (option) {
+      select.value = option.value;
+      if (select === categoryInput) select.dispatchEvent(new Event("change"));
+    }
+  }
+
+  const excel = parameters.get("excel");
+  const excelOption = excel === null
+    ? null
+    : [...excelInput.options].find((option) => option.value.toLowerCase() === excel.toLowerCase());
+  if (excelOption) {
+    excelInput.value = excelOption.value;
+  }
+}
+
 function saveExpenses() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
 }
 
 function parseAmount(value) {
   const normalized = normalizeAmountText(value);
-  const amount = Number.parseFloat(normalized);
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return NaN;
+  const amount = Number(normalized);
   return Number.isFinite(amount) ? amount : NaN;
+}
+
+function validateAmountInput() {
+  amountInput.setCustomValidity(
+    amountInput.value && !Number.isFinite(parseAmount(amountInput.value))
+      ? "Enter a valid amount using numbers only."
+      : "",
+  );
 }
 
 function normalizeAmountText(value) {
@@ -268,6 +313,8 @@ function addQuickExpense(item, category, payment, amount, outputAmount) {
   }
 }
 
+amountInput.addEventListener("input", validateAmountInput);
+
 document.getElementById("quick-tng-btn").addEventListener("click", () => {
   addQuickExpense("TnG Autoreload", "eWallet", "RHB", 101, "101.00");
 });
@@ -318,6 +365,12 @@ function dropboxIsConfigured() {
   return Boolean(localStorage.getItem(DROPBOX_APP_KEY) && localStorage.getItem(DROPBOX_REFRESH_TOKEN));
 }
 
+function updateDropboxConfigurationUi() {
+  const configured = dropboxIsConfigured();
+  dropboxCard.hidden = configured;
+  configDropboxButton.hidden = !configured;
+}
+
 function updateDropboxStatus(message, isError = false) {
   dropboxStatus.textContent = message;
   dropboxStatus.classList.toggle("error", isError);
@@ -348,6 +401,7 @@ function openDropboxSetup() {
 }
 
 document.getElementById("dropbox-setup-btn").addEventListener("click", openDropboxSetup);
+configDropboxButton.addEventListener("click", openDropboxSetup);
 document.getElementById("cancel-dropbox-btn").addEventListener("click", () => dropboxDialog.close());
 
 document.getElementById("start-dropbox-auth-btn").addEventListener("click", async () => {
@@ -400,6 +454,7 @@ async function requestDropboxToken(parameters) {
       localStorage.removeItem(DROPBOX_REFRESH_TOKEN);
       localStorage.removeItem(DROPBOX_ACCESS_TOKEN);
       localStorage.removeItem(DROPBOX_ACCESS_EXPIRY);
+      updateDropboxConfigurationUi();
     }
     throw new Error(result.error_description || result.error || `Dropbox token request failed (${response.status}).`);
   }
@@ -428,6 +483,7 @@ async function connectDropbox() {
     if (!token.refresh_token) throw new Error("Dropbox did not return a refresh token. Enable offline access and try again.");
     localStorage.setItem(DROPBOX_REFRESH_TOKEN, token.refresh_token);
     cacheAccessToken(token);
+    updateDropboxConfigurationUi();
     updateDropboxStatus("Dropbox connected.");
     dropboxDialog.close();
     render();
@@ -600,6 +656,8 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+applyUrlPrefill();
+validateAmountInput();
 render();
 loadAppVersion().catch((error) => {
   console.error("Could not display app version:", error);
@@ -610,3 +668,4 @@ else {
   updateDropboxStatus("Dropbox not connected. Entries will be saved locally.");
   if (!localStorage.getItem(DROPBOX_APP_KEY)) openDropboxSetup();
 }
+updateDropboxConfigurationUi();

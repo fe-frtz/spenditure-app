@@ -69,6 +69,10 @@ h1 {
   margin-bottom: 16px;
 }
 
+.dropbox-card[hidden] {
+  display: none;
+}
+
 .dropbox-card strong {
   font-size: 0.9rem;
 }
