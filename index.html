@@ -45,6 +45,13 @@
 
     <form id="expense-form" class="card form-card">
       <div class="form-row">
+        <div class="input-group date-group">
+          <label for="date">Date</label>
+          <input type="date" id="date" required />
+        </div>
+      </div>
+
+      <div class="form-row">
         <div class="input-group amount-group">
           <label for="amount">Amount (RM)</label>
           <input type="text" id="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off" />
@@ -80,10 +87,6 @@
         <div class="input-group">
           <label for="item">Item description</label>
           <input type="text" id="item" placeholder="Lunch, fuel, coffee..." required autocomplete="off" />
-        </div>
-        <div class="input-group date-group">
-          <label for="date">Date</label>
-          <input type="date" id="date" required />
         </div>
       </div>
 
