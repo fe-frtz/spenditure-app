@@ -534,8 +534,17 @@ document.getElementById("export-json-btn").addEventListener("click", () => {
   downloadFile(JSON.stringify(expenses, null, 2), `spendlog-${localISODate}.json`, "application/json");
 });
 
-document.getElementById("reload-btn").addEventListener("click", () => {
-  window.location.reload();
+document.getElementById("reload-btn").addEventListener("click", async () => {
+  try {
+    if ("serviceWorker" in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration) await registration.update();
+    }
+  } catch (error) {
+    console.error("Service worker update failed:", error);
+  } finally {
+    window.location.reload();
+  }
 });
 
 function downloadFile(content, filename, mimeType) {
