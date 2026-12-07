@@ -1,4 +1,4 @@
-const CACHE_NAME = "spendlog-cache-v10";
+const CACHE_NAME = "spendlog-cache-v12";
 const ASSETS = [
   "./",
   "./index.html",

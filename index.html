@@ -47,8 +47,14 @@
     <form id="expense-form" class="card form-card">
       <div class="form-row">
         <div class="input-group date-group">
-          <label for="date">Date</label>
-          <input type="date" id="date" required />
+          <label for="date-picker-button">Date</label>
+          <div class="date-control">
+            <button id="date-picker-button" class="date-control-display" type="button">
+              <span id="date-display" aria-hidden="true"></span>
+              <span class="date-control-chevron" aria-hidden="true"></span>
+            </button>
+            <input type="date" id="date" aria-hidden="true" tabindex="-1" required />
+          </div>
         </div>
       </div>
 

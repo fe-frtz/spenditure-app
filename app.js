@@ -13,6 +13,8 @@ const paymentInput = document.getElementById("payment");
 const excelInput = document.getElementById("excel");
 const excelGroup = document.getElementById("excel-group");
 const dateInput = document.getElementById("date");
+const dateDisplayEl = document.getElementById("date-display");
+const datePickerButton = document.getElementById("date-picker-button");
 const expenseList = document.getElementById("expense-list");
 const emptyState = document.getElementById("empty-state");
 const retryAllButton = document.getElementById("retry-all-btn");
@@ -30,6 +32,7 @@ const connectDropboxButton = document.getElementById("connect-dropbox-btn");
 const today = new Date();
 const localISODate = toLocalISODate(today);
 dateInput.value = localISODate;
+updateDateDisplay();
 monthLabelEl.textContent = today.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
 let expenses = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -49,6 +52,19 @@ async function loadAppVersion() {
 
 function toLocalISODate(date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+}
+
+function updateDateDisplay() {
+  const [year, month, day] = dateInput.value.split("-").map(Number);
+  const displayText = dateInput.value
+    ? new Date(year, month - 1, day).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "Choose a date";
+  dateDisplayEl.textContent = displayText;
+  datePickerButton.setAttribute("aria-label", `Choose date, ${displayText}`);
 }
 
 function saveExpenses() {
@@ -222,9 +238,25 @@ form.addEventListener("submit", (event) => {
   amountInput.focus();
 });
 
+dateInput.addEventListener("change", updateDateDisplay);
+
+datePickerButton.addEventListener("click", () => {
+  if (typeof dateInput.showPicker === "function") {
+    try {
+      dateInput.showPicker();
+      return;
+    } catch (error) {
+      console.error("Could not open the native date picker:", error);
+    }
+  }
+  dateInput.focus();
+  dateInput.click();
+});
+
 document.getElementById("reset-entry-btn").addEventListener("click", () => {
   form.reset();
   dateInput.value = toLocalISODate(new Date());
+  updateDateDisplay();
   excelGroup.hidden = categoryInput.value !== "Others";
 });
 
