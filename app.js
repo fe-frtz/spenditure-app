@@ -279,12 +279,17 @@ document.getElementById("quick-mae-btn").addEventListener("click", () => {
 document.getElementById("quick-withdraw-btn").addEventListener("click", () => {
   const amountText = prompt("Withdraw amount (RM)");
   if (amountText === null) return;
-  const amount = parseAmount(amountText);
-  if (!Number.isFinite(amount) || amount <= 0) {
-    alert("Enter a valid amount greater than zero.");
+  const decimalText = amountText.trim();
+  const amount = Number(decimalText);
+  if (
+    !/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(decimalText) ||
+    !Number.isFinite(amount) ||
+    amount <= 0
+  ) {
+    alert("Enter a positive amount with up to two decimal places (e.g. 12.50).");
     return;
   }
-  addQuickExpense("wd", "Others", "cash bank", amount, normalizeAmountText(amountText));
+  addQuickExpense("wd", "Others", "cash bank", amount, decimalText);
 });
 
 categoryInput.addEventListener("change", () => {
