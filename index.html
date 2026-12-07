@@ -22,12 +22,21 @@
       <div>
         <h1>SpendLog</h1>
         <p id="month-label" class="subtitle"></p>
+        <p id="version-label" class="version-label" aria-label="App version"></p>
       </div>
       <div class="header-actions">
         <button id="export-csv-btn" class="btn-secondary" title="Export CSV">CSV</button>
         <button id="export-json-btn" class="btn-secondary" title="Export JSON">JSON</button>
       </div>
     </header>
+
+    <section class="dropbox-card card">
+      <div>
+        <strong>Dropbox</strong>
+        <p id="dropbox-status" class="dropbox-status" role="status" aria-live="polite"></p>
+      </div>
+      <button id="dropbox-setup-btn" class="btn-secondary" type="button">Setup</button>
+    </section>
 
     <section class="summary-card">
       <span class="summary-label">Total Spent This Month</span>
@@ -37,26 +46,40 @@
     <form id="expense-form" class="card form-card">
       <div class="form-row">
         <div class="input-group amount-group">
-          <label for="amount">Amount</label>
+          <label for="amount">Amount (RM)</label>
           <input type="text" id="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off" />
         </div>
         <div class="input-group">
           <label for="category">Category</label>
           <select id="category">
-            <option value="Food">Food</option>
-            <option value="Transport">Transport</option>
-            <option value="Groceries">Groceries</option>
-            <option value="Bills">Bills</option>
-            <option value="Shopping">Shopping</option>
-            <option value="Other">Other</option>
+            <option>Others</option>
+            <option>Food</option>
+            <option>Groceries</option>
+            <option>Fuel</option>
+            <option>Periodic</option>
+            <option>eWallet</option>
+            <option>Car</option>
+            <option>Bike</option>
+            <option>Parents</option>
+            <option>Rebate</option>
+            <option>Bil HP</option>
+            <option>Insurance</option>
+            <option>Bil Elektrik</option>
+            <option>Bil Air</option>
+            <option>Internet</option>
+            <option>Installment</option>
+            <option>Investment</option>
+            <option>Subscription</option>
+            <option>Derma</option>
+            <option>House</option>
           </select>
         </div>
       </div>
 
       <div class="form-row">
         <div class="input-group">
-          <label for="note">Note</label>
-          <input type="text" id="note" placeholder="Lunch, fuel, coffee..." autocomplete="off" />
+          <label for="item">Item description</label>
+          <input type="text" id="item" placeholder="Lunch, fuel, coffee..." required autocomplete="off" />
         </div>
         <div class="input-group date-group">
           <label for="date">Date</label>
@@ -64,15 +87,73 @@
         </div>
       </div>
 
+      <div class="form-row">
+        <div class="input-group">
+          <label for="payment">Payment type</label>
+          <select id="payment">
+            <option>RHB</option>
+            <option>MBB</option>
+            <option>Cash</option>
+            <option>Cash Bank</option>
+            <option>Tng: Quickpay</option>
+          </select>
+        </div>
+        <div id="excel-group" class="input-group">
+          <label for="excel">Excel category</label>
+          <select id="excel">
+            <option>None</option>
+            <option>Age</option>
+            <option>Groceries</option>
+            <option>Periodic</option>
+          </select>
+        </div>
+      </div>
+
       <button type="submit" class="btn-primary">Add Expense</button>
     </form>
 
+    <section class="card quick-section">
+      <h2>Quick input</h2>
+      <p class="quick-description">Add a preset with one tap.</p>
+      <div class="quick-buttons">
+        <button id="quick-tng-btn" class="btn-secondary" type="button">TnG Autoreload</button>
+        <button id="quick-mae-btn" class="btn-secondary" type="button">MAE</button>
+        <button id="quick-withdraw-btn" class="btn-secondary" type="button">Withdraw</button>
+      </div>
+    </section>
+
     <section class="history-section">
-      <h2>Recent Entries</h2>
+      <div class="history-header">
+        <h2>Recent Entries</h2>
+        <button id="retry-all-btn" class="btn-secondary retry-all-btn" type="button" disabled>
+          Retry all pending
+        </button>
+      </div>
       <ul id="expense-list" class="expense-list"></ul>
       <p id="empty-state" class="empty-state">No expenses recorded yet.</p>
     </section>
   </div>
+
+  <dialog id="dropbox-dialog" class="setup-dialog">
+    <div class="dialog-content">
+      <h2>Dropbox setup</h2>
+      <p class="dialog-description">Connect your Dropbox app. The app key, refresh token, and cached access token are stored only in this browser's local storage.</p>
+      <div class="input-group">
+        <label for="dropbox-app-key">Dropbox app key</label>
+        <input id="dropbox-app-key" type="text" autocomplete="off" />
+      </div>
+      <button id="start-dropbox-auth-btn" class="btn-primary" type="button">Authorize with Dropbox</button>
+      <div id="auth-code-group" class="input-group auth-code-group" hidden>
+        <label for="dropbox-code">Authorization code</label>
+        <input id="dropbox-code" type="text" autocomplete="off" />
+      </div>
+      <p id="auth-message" class="dialog-description" role="status" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button id="cancel-dropbox-btn" class="btn-secondary" type="button">Close</button>
+        <button id="connect-dropbox-btn" class="btn-primary" type="button" hidden>Connect</button>
+      </div>
+    </div>
+  </dialog>
 
   <script src="app.js"></script>
 </body>

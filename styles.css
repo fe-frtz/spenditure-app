@@ -50,9 +50,37 @@ h1 {
   color: var(--text-muted);
 }
 
+.version-label {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
 .header-actions {
   display: flex;
   gap: 8px;
+}
+
+.dropbox-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.dropbox-card strong {
+  font-size: 0.9rem;
+}
+
+.dropbox-status {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+.dropbox-status.error {
+  color: var(--danger);
 }
 
 .btn-secondary {
@@ -91,6 +119,10 @@ h1 {
   padding: 16px;
   margin-bottom: 20px;
   border: 1px solid var(--border);
+}
+
+.form-card {
+  margin-bottom: 12px;
 }
 
 .form-row {
@@ -158,6 +190,53 @@ input:focus, select:focus {
   margin-bottom: 10px;
 }
 
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.history-header h2 {
+  margin-bottom: 0;
+}
+
+.retry-all-btn {
+  white-space: nowrap;
+}
+
+.retry-all-btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.quick-section {
+  margin-bottom: 20px;
+}
+
+.quick-section h2 {
+  font-size: 1rem;
+}
+
+.quick-description,
+.dialog-description {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin: 4px 0 12px;
+}
+
+.quick-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.quick-buttons .btn-secondary {
+  padding: 10px 6px;
+  min-height: 42px;
+}
+
 .expense-list {
   list-style: none;
   display: flex;
@@ -179,6 +258,8 @@ input:focus, select:focus {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .expense-title {
@@ -209,6 +290,77 @@ input:focus, select:focus {
   font-size: 1.1rem;
   cursor: pointer;
   padding: 4px;
+}
+
+.upload-status {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.upload-status.uploaded {
+  color: #4ade80;
+}
+
+.upload-status.pending,
+.upload-status.local-only {
+  color: #fbbf24;
+}
+
+.retry-upload-btn {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  padding: 2px 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.setup-dialog {
+  width: min(440px, calc(100vw - 32px));
+  margin: auto;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 0;
+}
+
+.setup-dialog::backdrop {
+  background: rgb(2 6 23 / 75%);
+}
+
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.dialog-content h2 {
+  font-size: 1.15rem;
+}
+
+.dialog-description {
+  margin: 0;
+}
+
+.auth-code-group[hidden],
+#connect-dropbox-btn[hidden],
+#excel-group[hidden] {
+  display: none;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dialog-actions .btn-primary {
+  width: auto;
+  padding: 8px 14px;
 }
 
 .empty-state {
