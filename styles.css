@@ -191,6 +191,12 @@ h1 {
   pointer-events: none;
 }
 
+@supports (-webkit-touch-callout: none) {
+  .date-control input[type="date"] {
+    pointer-events: auto;
+  }
+}
+
 .date-control:focus-within .date-control-display {
   border-color: var(--accent);
 }
