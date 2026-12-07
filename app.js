@@ -534,6 +534,10 @@ document.getElementById("export-json-btn").addEventListener("click", () => {
   downloadFile(JSON.stringify(expenses, null, 2), `spendlog-${localISODate}.json`, "application/json");
 });
 
+document.getElementById("reload-btn").addEventListener("click", () => {
+  window.location.reload();
+});
+
 function downloadFile(content, filename, mimeType) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
