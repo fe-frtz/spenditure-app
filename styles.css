@@ -231,6 +231,16 @@ input:focus, select:focus {
   border-color: var(--accent);
 }
 
+.currency-help {
+  margin: -4px 0 12px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.currency-help a {
+  color: var(--accent);
+}
+
 .form-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

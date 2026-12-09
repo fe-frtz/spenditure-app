@@ -64,6 +64,28 @@
           <input type="text" id="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off" />
         </div>
         <div class="input-group">
+          <label for="currency">Currency</label>
+          <select id="currency">
+            <option value="MYR">RM</option>
+            <option value="USD">USD</option>
+            <option value="SGD">SGD</option>
+            <option value="THB">THB</option>
+            <option value="CNY">CNY</option>
+            <option value="GBP">GBP</option>
+            <option value="EUR">EUR</option>
+            <option value="SAR">SAR</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="currency-help">
+        Entries are recorded in MYR. Daily rates by
+        <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">ExchangeRate-API</a>;
+        RHB/MBB add a 2% FX charge.
+      </p>
+
+      <div class="form-row">
+        <div class="input-group">
           <label for="category">Category</label>
           <select id="category">
             <option>Others</option>

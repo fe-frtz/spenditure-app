@@ -4,9 +4,12 @@ const DROPBOX_REFRESH_TOKEN = "spendlog_dropbox_refresh_token";
 const DROPBOX_ACCESS_TOKEN = "spendlog_dropbox_access_token";
 const DROPBOX_ACCESS_EXPIRY = "spendlog_dropbox_access_expiry";
 const DROPBOX_PKCE_VERIFIER = "spendlog_dropbox_pkce_verifier";
+const FX_ALLOWED_PAYMENT_TYPES = new Set(["RHB", "MBB", "Cash"]);
 
 const form = document.getElementById("expense-form");
 const amountInput = document.getElementById("amount");
+const currencyInput = document.getElementById("currency");
+const amountLabel = document.querySelector('label[for="amount"]');
 const itemInput = document.getElementById("item");
 const categoryInput = document.getElementById("category");
 const paymentInput = document.getElementById("payment");
@@ -40,6 +43,7 @@ monthLabelEl.textContent = today.toLocaleDateString("en-US", { month: "long", ye
 let expenses = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 const uploadingIds = new Set();
 let bulkRetryInProgress = false;
+let exchangeRateCache = null;
 
 async function loadAppVersion() {
   const response = await fetch("./manifest.json");
@@ -83,7 +87,11 @@ function applyUrlPrefill() {
     else dateInput.value = currentDate;
   }
 
-  for (const [select, name] of [[categoryInput, "category"], [paymentInput, "payment"]]) {
+  for (const [select, name] of [
+    [categoryInput, "category"],
+    [paymentInput, "payment"],
+    [currencyInput, "currency"],
+  ]) {
     const value = parameters.get(name);
     const option = value === null
       ? null
@@ -120,6 +128,71 @@ function validateAmountInput() {
       ? "Enter a valid amount using numbers only."
       : "",
   );
+}
+
+function updateCurrencyUi() {
+  const currency = currencyInput.value;
+  amountLabel.textContent = `Amount (${currency === "MYR" ? "RM" : currency})`;
+  amountInput.placeholder = currency === "MYR" ? "0.00" : `0.00 ${currency}`;
+
+  const isForeignCurrency = currency !== "MYR";
+  for (const option of paymentInput.options) {
+    option.disabled = isForeignCurrency && !FX_ALLOWED_PAYMENT_TYPES.has(option.value);
+  }
+  if (isForeignCurrency && !FX_ALLOWED_PAYMENT_TYPES.has(paymentInput.value)) {
+    paymentInput.value = "Cash";
+  }
+}
+
+async function getExchangeRates() {
+  const fetchedOn = toLocalISODate(new Date());
+  if (exchangeRateCache?.fetchedOn === fetchedOn) return exchangeRateCache;
+
+  const response = await fetch("https://open.er-api.com/v6/latest/MYR", { cache: "no-store" });
+  if (!response.ok) throw new Error(`Exchange rate request failed (${response.status}).`);
+
+  const result = await response.json();
+  if (
+    !result ||
+    result.result !== "success" ||
+    result.base_code !== "MYR" ||
+    !result.rates ||
+    typeof result.rates !== "object"
+  ) {
+    throw new Error("The exchange rate service returned invalid data.");
+  }
+
+  const updatedAt = new Date(Number(result.time_last_update_unix) * 1000);
+  if (!Number.isFinite(updatedAt.getTime())) {
+    throw new Error("The exchange rate service did not provide a valid update date.");
+  }
+
+  exchangeRateCache = {
+    fetchedOn,
+    rates: result.rates,
+    updatedDate: updatedAt.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
+  };
+  return exchangeRateCache;
+}
+
+async function convertToMyr(amount, currency) {
+  if (currency === "MYR") return { amount, exchangeRate: 1, updatedDate: "" };
+
+  const rates = await getExchangeRates();
+  const currencyPerMyr = Number(rates.rates[currency]);
+  if (!Number.isFinite(currencyPerMyr) || currencyPerMyr <= 0) {
+    throw new Error(`No MYR exchange rate is available for ${currency}.`);
+  }
+  return {
+    amount: amount / currencyPerMyr,
+    exchangeRate: 1 / currencyPerMyr,
+    updatedDate: rates.updatedDate,
+  };
 }
 
 function normalizeAmountText(value) {
@@ -165,14 +238,14 @@ function render() {
         ${status}
       </div>
       <div class="expense-right">
-        <span class="expense-amount">${(Number(entry.amount) || 0).toFixed(2)}</span>
+        <span class="expense-amount">RM ${(Number(entry.amount) || 0).toFixed(2)}</span>
         <button class="delete-btn" data-id="${entry.id}" aria-label="Delete">&times;</button>
       </div>
     `;
     expenseList.appendChild(li);
   });
 
-  monthlyTotalEl.textContent = monthlySum.toFixed(2);
+  monthlyTotalEl.textContent = `RM ${monthlySum.toFixed(2)}`;
   emptyState.style.display = sorted.length === 0 ? "block" : "none";
   updateRetryAllButton();
 }
@@ -214,7 +287,20 @@ function makeExpenditureLine(entry) {
   ].map(csvField).join(",");
 }
 
-function createExpense({ date, item, category, payment, amount, outputAmount, excel }) {
+function createExpense({
+  date,
+  item,
+  category,
+  payment,
+  amount,
+  outputAmount,
+  excel,
+  sourceAmount = amount,
+  sourceCurrency = "MYR",
+  exchangeRate = 1,
+  exchangeRateDate = "",
+  fxChargePercent = 0,
+}) {
   const entry = {
     id: Date.now() + Math.floor(Math.random() * 1000),
     date,
@@ -224,6 +310,11 @@ function createExpense({ date, item, category, payment, amount, outputAmount, ex
     payment,
     amount: Number(amount),
     outputAmount: String(outputAmount ?? Number(amount).toFixed(2)),
+    sourceAmount: Number(sourceAmount),
+    sourceCurrency,
+    exchangeRate: Number(exchangeRate),
+    exchangeRateDate,
+    fxChargePercent,
     excel,
     content: "",
     uploadStatus: "pending",
@@ -241,27 +332,44 @@ function createExpense({ date, item, category, payment, amount, outputAmount, ex
   void uploadEntry(entry.id);
 }
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const amount = parseAmount(amountInput.value);
   const item = itemInput.value.trim();
   if (!Number.isFinite(amount) || amount <= 0 || !item) return;
 
-  let outputAmount = normalizeAmountText(amountInput.value);
-  let payment = paymentInput.value;
-  let finalItem = item;
-  let finalAmount = amount;
-  if (payment === "Tng: Quickpay") {
-    payment = "RHB";
-    finalItem = `TnG:quickPay|${item}`;
-    finalAmount = Number((amount * 1.01).toFixed(2));
-    outputAmount = finalAmount.toFixed(2);
-  } else if (categoryInput.value === "eWallet" && ["RHB", "MBB"].includes(payment)) {
-    finalAmount = Number((amount * 1.01).toFixed(2));
-    outputAmount = finalAmount.toFixed(2);
+  const sourceCurrency = currencyInput.value;
+  const paymentType = paymentInput.value;
+  if (sourceCurrency !== "MYR" && !FX_ALLOWED_PAYMENT_TYPES.has(paymentType)) {
+    alert("Select RHB, MBB, or Cash for foreign currency entries.");
+    return;
   }
 
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
   try {
+    const conversion = await convertToMyr(amount, sourceCurrency);
+    const fxChargePercent = sourceCurrency !== "MYR" && ["RHB", "MBB"].includes(paymentType) ? 2 : 0;
+    let finalAmount = conversion.amount * (1 + fxChargePercent / 100);
+    let outputAmount = sourceCurrency === "MYR"
+      ? normalizeAmountText(amountInput.value)
+      : Number(finalAmount.toFixed(2)).toFixed(2);
+    let payment = paymentType;
+    let finalItem = item;
+
+    if (payment === "Tng: Quickpay") {
+      payment = "RHB";
+      finalItem = `TnG:quickPay|${item}`;
+      finalAmount = Number((finalAmount * 1.01).toFixed(2));
+      outputAmount = finalAmount.toFixed(2);
+    } else if (categoryInput.value === "eWallet" && ["RHB", "MBB"].includes(payment)) {
+      finalAmount = Number((finalAmount * 1.01).toFixed(2));
+      outputAmount = finalAmount.toFixed(2);
+    } else if (sourceCurrency !== "MYR") {
+      finalAmount = Number(finalAmount.toFixed(2));
+      outputAmount = finalAmount.toFixed(2);
+    }
+
     createExpense({
       date: dateInput.value,
       item: finalItem,
@@ -269,6 +377,11 @@ form.addEventListener("submit", (event) => {
       payment,
       amount: finalAmount,
       outputAmount,
+      sourceAmount: amount,
+      sourceCurrency,
+      exchangeRate: conversion.exchangeRate,
+      exchangeRateDate: conversion.updatedDate,
+      fxChargePercent,
       excel: categoryInput.value === "Groceries"
         ? "Groceries"
         : categoryInput.value === "Others" ? excelInput.value : "None",
@@ -276,6 +389,8 @@ form.addEventListener("submit", (event) => {
   } catch (error) {
     alert(error.message);
     return;
+  } finally {
+    submitButton.disabled = false;
   }
 
   amountInput.value = "";
@@ -301,9 +416,12 @@ datePickerButton.addEventListener("click", () => {
 document.getElementById("reset-entry-btn").addEventListener("click", () => {
   form.reset();
   dateInput.value = toLocalISODate(new Date());
+  updateCurrencyUi();
   updateDateDisplay();
   excelGroup.hidden = categoryInput.value !== "Others";
 });
+
+currencyInput.addEventListener("change", updateCurrencyUi);
 
 function addQuickExpense(item, category, payment, amount, outputAmount) {
   try {
@@ -657,6 +775,7 @@ if ("serviceWorker" in navigator) {
 }
 
 applyUrlPrefill();
+updateCurrencyUi();
 validateAmountInput();
 render();
 loadAppVersion().catch((error) => {
